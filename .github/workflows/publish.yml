@@ -66,6 +66,26 @@ jobs:
           test -s _site/assets/site.css
           test -s _site/assets/ae-editorial-bundle.css
 
+      # Aligera una copia (scripts/build-publicacion.mjs de la fuente). Si algo falla,
+      # se publica la versión normal: la web nunca se queda sin publicar por esto.
+      - name: Lighten the published copy
+        if: steps.revision.outputs.changed == 'true'
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          test -f source/scripts/build-publicacion.mjs
+          rm -rf _ligero
+          cp -a _site _ligero
+          npm ci --ignore-scripts --no-audit --no-fund --prefix source/scripts/publicacion
+          node source/scripts/build-publicacion.mjs _ligero
+          test -s _ligero/index.html
+          test -s _ligero/assets/site.css
+          test -s _ligero/assets/ae-editorial-bundle.css
+          test -s _ligero/source-revision.txt
+          mv _site _normal
+          mv _ligero _site
+
       - name: Upload the website
         if: steps.revision.outputs.changed == 'true'
         uses: actions/upload-pages-artifact@v4
